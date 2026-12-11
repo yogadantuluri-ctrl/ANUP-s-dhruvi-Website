@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Edit article — Fieldnotes{% endblock %}
+{% block title %}Edit article{% endblock %}
 {% block main %}
 <div class="breadcrumb"><a href="{{ url_for('admin') }}">← Admin workspace</a><a href="{{ url_for('reader', article_id=article.id) }}">Open saved article ↗</a></div>
 <div class="subpage-head"><div><p class="eyebrow">{{ article.status|capitalize }}</p><h1>Edit article</h1><p class="muted">Review the extracted text and headings before publishing.</p></div></div>

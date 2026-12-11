@@ -202,7 +202,7 @@ h1, h2, h3, p, li, a { overflow-wrap: anywhere; }
 }
 @media (max-width: 470px) {
   .wrap { width: calc(100% - 28px); }
-  .brand { font-size: 22px; }
+  .brand { font-size: 18px; gap: 7px; flex: 1 1 145px; }
   .brand-mark { width: 34px; height: 34px; }
   .admin-link { font-size: 11px; padding-inline: 8px; gap: 6px; }
   .hero h1 em { white-space: normal; }

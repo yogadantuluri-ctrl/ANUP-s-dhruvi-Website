@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}About — Fieldnotes{% endblock %}
+{% block title %}About the library{% endblock %}
 {% block main %}
 <div class="breadcrumb"><a href="{{ url_for('library') }}">← Back to library</a></div>
 <section class="simple-page">
-  <p class="eyebrow">FIELDNOTES</p><h1>About the library</h1>
-  <p class="lede">Fieldnotes is a reading library for research papers, theses, and working papers.</p>
+  <p class="eyebrow">{{ site_name }}</p><h1>About the library</h1>
+  <p class="lede">A reading library for research papers, theses, and working papers.</p>
   <div class="prose">
     <h2>Reading on the web</h2>
     <p>Open a document to read it as a web article. The table of contents follows the document’s headings, and the original file is available for download on published uploads.</p>

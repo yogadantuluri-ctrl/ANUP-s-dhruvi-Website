@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ article.title }} — Fieldnotes{% endblock %}
+{% block title %}{{ article.title }}{% endblock %}
 {% block main %}
 <div class="reading-progress" aria-hidden="true"><div></div></div>
 <div class="breadcrumb"><a href="{{ url_for('library', _anchor='collection') }}"><span aria-hidden="true">←</span> Back to library</a>{% if session.get('admin') and not article.sample %}<a href="{{ url_for('edit', article_id=article.id) }}">Edit article <span aria-hidden="true">↗</span></a>{% endif %}</div>

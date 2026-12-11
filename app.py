@@ -26,6 +26,7 @@ from werkzeug.utils import secure_filename
 from documents import MAX_TEXT, article_structure, extract
 
 ROOT = Path(__file__).resolve().parent
+SITE_NAME = "Dr Anup Kumar Sharma"
 DATA = Path(os.environ.get("FIELDNOTES_DATA", ROOT / "data"))
 DATA.mkdir(parents=True, exist_ok=True)
 ADMIN_EMAIL = os.environ.get("FIELDNOTES_ADMIN_EMAIL", "").strip().casefold()
@@ -102,7 +103,7 @@ def verify_post():
 def template_context():
     if "csrf" not in session:
         session["csrf"] = secrets.token_hex(24)
-    return {"csrf": session["csrf"], "kinds": KINDS}
+    return {"csrf": session["csrf"], "kinds": KINDS, "site_name": SITE_NAME}
 
 
 @app.after_request
@@ -357,12 +358,12 @@ if __name__ == "__main__":
     if host not in ("127.0.0.1", "::1", "localhost") and not (
         ADMIN_EMAIL and ADMIN_PASSWORD and os.environ.get("FIELDNOTES_SECRET")
     ):
-        sys.exit("Set FIELDNOTES_ADMIN_EMAIL, FIELDNOTES_ADMIN_PASSWORD, and FIELDNOTES_SECRET before hosting Fieldnotes.")
+        sys.exit("Set FIELDNOTES_ADMIN_EMAIL, FIELDNOTES_ADMIN_PASSWORD, and FIELDNOTES_SECRET before hosting the site.")
     ADMIN_EMAIL = ADMIN_EMAIL or "admin@fieldnotes.local"
     if not ADMIN_PASSWORD:
         ADMIN_PASSWORD = secrets.token_urlsafe(18)
         print(f"Local admin email: {ADMIN_EMAIL}", flush=True)
         print(f"Temporary admin password: {ADMIN_PASSWORD}", flush=True)
     port = int(os.environ.get("FIELDNOTES_PORT") or os.environ.get("PORT") or 8000)
-    print(f"Fieldnotes is running at http://127.0.0.1:{port}", flush=True)
+    print(f"{SITE_NAME} is running at http://127.0.0.1:{port}", flush=True)
     serve(app, host=host, port=port, max_request_body_size=26 * 1024 * 1024)

@@ -1,6 +1,6 @@
-# ANUP-s-dhruvi-Website
+# Dr Anup Kumar Sharma
 
-Fieldnotes is a self-hosted library that turns research papers, theses, and working documents into readable web articles. It uses Python, Flask, Waitress, and SQLite, with HTML, CSS, and a small amount of JavaScript for the reader interface.
+This research library that turns research papers, theses, and working documents into readable web articles. It uses Python, Flask, Waitress, and SQLite, with HTML, CSS, and a small amount of JavaScript for the reader interface.
 
 ## Run locally
 
@@ -46,7 +46,7 @@ Store the source in a private GitHub repository. Keep `data/` and credentials ou
 | `FIELDNOTES_SECRET` | A separate stable random value. Generate one with `python -c "import secrets; print(secrets.token_hex(32))"`. |
 | `FIELDNOTES_SAMPLES` | `0` to start with an empty library |
 
-Fieldnotes uses Render’s `PORT` automatically. After deployment, open `/admin` on the service’s HTTPS URL. The hosted database starts separately from the local one. To carry over existing articles and accounts, transfer a SQLite backup to the persistent disk privately.
+The app uses Render’s `PORT` automatically. After deployment, open `/admin` on the service’s HTTPS URL. The hosted database starts separately from the local one. To carry over existing articles and accounts, transfer a SQLite backup to the persistent disk privately.
 
 ### Vercel
 

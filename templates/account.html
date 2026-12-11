@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "cards.html" import cards %}
+{% block title %}Reading list — Fieldnotes{% endblock %}
+{% block main %}
+{% if session.get('reader') %}
+  <div class="subpage-head">
+    <div><p class="eyebrow">YOUR ACCOUNT</p><h1>Reading list</h1><p class="muted">{{ session.reader }}</p></div>
+    <form method="post" action="{{ url_for('sign_out') }}"><input name="csrf" type="hidden" value="{{ csrf }}"><button class="button button-outline">Sign out</button></form>
+  </div>
+  {% if articles %}{{ cards(articles) }}{% else %}<div class="empty"><h3>Your reading list is empty</h3><p>Save an article to find it here later.</p><a href="{{ url_for('library', _anchor='collection') }}" class="subtle-link">Browse the library ↗</a></div>{% endif %}
+  {% if return_article %}<p><a class="subtle-link" href="{{ url_for('reader', article_id=return_article) }}">← Return to article</a></p>{% endif %}
+{% else %}
+  <section class="auth-panel">
+    <p class="eyebrow">READER ACCOUNT</p><h1>Reading list</h1>
+    <p class="muted">Sign in or create an account to save articles.</p>
+    <form method="post" class="stack">
+      <input name="csrf" type="hidden" value="{{ csrf }}">
+      <input name="article" type="hidden" value="{{ return_article }}">
+      <label>Email <input type="email" name="email" autocomplete="email" required maxlength="254"></label>
+      <label>Password <input type="password" name="password" autocomplete="current-password" required maxlength="128" aria-describedby="password-help"></label>
+      <p class="field-help" id="password-help">New accounts require at least 10 characters.</p>
+      <div class="actions"><button class="button primary" name="action" value="login">Sign in</button><button class="button button-outline" name="action" value="register">Create account</button></div>
+    </form>
+  </section>
+{% endif %}
+{% endblock %}

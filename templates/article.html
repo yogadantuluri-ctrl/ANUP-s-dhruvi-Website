@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ article.title }} — Fieldnotes{% endblock %}
+{% block main %}
+<div class="reading-progress" aria-hidden="true"><div></div></div>
+<div class="breadcrumb"><a href="{{ url_for('library', _anchor='collection') }}"><span aria-hidden="true">←</span> Back to library</a>{% if session.get('admin') and not article.sample %}<a href="{{ url_for('edit', article_id=article.id) }}">Edit article <span aria-hidden="true">↗</span></a>{% endif %}</div>
+<header class="article-header">
+  <p class="eyebrow">{{ article.kind }}{% if article.topic %} <span class="inline-dot"></span> {{ article.topic }}{% endif %}</p>
+  <h1>{{ article.title }}</h1>
+  {% if article.description %}<p class="article-description">{{ article.description }}</p>{% endif %}
+  <div class="article-toolbar">
+    <p class="article-meta">{% if article.author %}<span>{{ article.author }}</span>{% endif %}<span>{{ minutes }} min read</span>{% if article.sample %}<span>Sample article</span>{% elif article.published %}<time datetime="{{ article.published }}">{{ article.published }}</time>{% else %}<span class="tag">Draft preview</span>{% endif %}</p>
+    <div class="article-actions">
+      {% if article.status == 'published' and not session.get('admin') %}
+        {% if session.get('reader') %}
+        <form action="{{ url_for('bookmark', article_id=article.id) }}" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="button button-outline" name="action" value="{{ 'remove' if saved else 'save' }}">{{ 'Remove from reading list' if saved else 'Save to reading list' }}</button></form>
+        {% else %}<a class="button button-outline" href="{{ url_for('account', article=article.id) }}">Save to reading list</a>{% endif %}
+      {% endif %}
+      {% if article.source_name %}<a class="button button-outline" href="{{ url_for('download', article_id=article.id) }}">Download original <span aria-hidden="true">↓</span></a>{% endif %}
+    </div>
+  </div>
+</header>
+<div class="reading-layout">
+  {% if headings %}<aside class="toc"><details open><summary>On this page</summary><nav aria-label="Article contents">
+    {% for heading in headings %}<a class="level-{{ heading.level }}" href="#{{ heading.id }}">{{ heading.text }}</a>{% endfor %}
+  </nav></details></aside>{% endif %}
+  <article class="article-body">
+    {% for block in blocks %}
+      {% if block.type == 'heading' %}<h{{ block.level }} id="{{ block.id }}">{{ block.text }}</h{{ block.level }}>
+      {% elif block.type == 'paragraph' %}<p>{{ block.text }}</p>
+      {% elif block.type == 'table' %}
+        <div class="article-table" role="region" aria-label="Article table" tabindex="0">
+          <table>
+            <thead><tr>{% for column in block.columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
+            <tbody>{% for row in block.rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+          </table>
+        </div>
+      {% elif block.type == 'ordered' %}<ol>{% for item in block['items'] %}<li>{{ item }}</li>{% endfor %}</ol>
+      {% else %}<ul>{% for item in block['items'] %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
+    {% endfor %}
+  </article>
+</div>
+{% endblock %}

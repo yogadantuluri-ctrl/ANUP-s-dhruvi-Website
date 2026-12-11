@@ -1,0 +1,29 @@
+[
+  {
+    "id": "reading-the-city",
+    "title": "Reading the city through its public spaces",
+    "author": "Fieldnotes Editorial",
+    "kind": "Research paper",
+    "topic": "Urban studies",
+    "description": "An introduction to the everyday patterns that make streets, squares, and parks feel public.",
+    "body": "## Abstract\n\nPublic spaces are shaped by the people who spend time in them. This sample article shows how an observational paper can be organized for readers, from its opening question through its methods and limitations.\n\n## Introduction\n\nA square can function as a shortcut, a meeting place, or a place to rest. These uses often overlap, and they can change over the course of a single day. An observational study can ask which features make each kind of use possible.\n\n## Methods\n\nA simple study might begin with repeated visits to the same sites at different times. An observer could record where people pause, which routes they take, and how factors such as shade, seating, and street activity vary between visits. A consistent recording sheet would help make observations comparable.\n\n### Recording context\n\nTime of day, weather, maintenance, and special events belong alongside counts. Their presence can help explain changes that a count alone would leave ambiguous.\n\n## Discussion\n\nObservations describe what happened at a particular time. Interviews and archival sources can help clarify why those patterns developed and how they differ for people who use the space in different ways.\n\n## Limitations\n\nThis is an illustrative article. It contains no collected data."
+  },
+  {
+    "id": "archive-as-method",
+    "title": "The archive as a research method",
+    "author": "Fieldnotes Editorial",
+    "kind": "Thesis",
+    "topic": "Humanities",
+    "description": "A guide to reading documents in context, tracing provenance, and working with gaps in the record.",
+    "body": "## Abstract\n\nArchival documents acquire meaning from the collection around them. This sample thesis excerpt outlines how provenance and preservation can shape interpretation.\n\n## Background\n\nA document can be read for what it says, for the purpose it served, and for the circumstances that brought it into a collection. Each question draws attention to different evidence.\n\n## Methodology\n\nBegin by recording the creator, date, collection, and reference number for each item. Keep observations about the item distinct from inferences about its use. Compare copies and versions when they are available.\n\n## Discussion\n\nAn apparent gap can arise during creation, collection, preservation, or cataloging. Documenting how a search was conducted helps later readers evaluate those possibilities.\n\n## Conclusion\n\nA clear account of the archive and its organization gives readers a way to follow the research."
+  },
+  {
+    "id": "better-field-notes",
+    "title": "Writing better field notes",
+    "author": "Fieldnotes Editorial",
+    "kind": "Working paper",
+    "topic": "Research methods",
+    "description": "Practical ways to turn observations into notes that still make sense weeks after fieldwork.",
+    "body": "## Overview\n\nField notes record events and the circumstances in which they were observed. A consistent structure makes them easier to revisit when writing an analysis.\n\n## During an observation\n\nWrite down the date, setting, and scope of the visit. Note whether a quotation is verbatim, reconstructed from memory, or paraphrased. Mark uncertain observations so you can return to them later.\n\n## After an observation\n\nExpand shorthand while the visit is fresh. Add reflections separately from direct observations and keep track of questions to revisit on the next visit.\n\n## Conclusion\n\nNotes become more useful when readers can tell which parts are direct records, which are interpretations, and which remain open questions."
+  }
+]

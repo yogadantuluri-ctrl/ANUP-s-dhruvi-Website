@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Admin workspace — Fieldnotes{% endblock %}
+{% block main %}
+{% if not session.get('admin') %}
+<section class="auth-panel">
+  <p class="eyebrow">PUBLISHING</p><h1>Admin workspace</h1>
+  {% if configured %}<p class="muted">Sign in to manage the library.</p>
+  <form method="post" class="stack">
+    <input name="csrf" type="hidden" value="{{ csrf }}">
+    <label>Admin email <input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+    <label>Password <input name="password" type="password" autocomplete="current-password" maxlength="1024" required></label>
+    <button class="button primary">Sign in <span aria-hidden="true">↗</span></button>
+  </form>
+  {% else %}<p class="muted">Set FIELDNOTES_ADMIN_EMAIL and FIELDNOTES_ADMIN_PASSWORD before using the workspace.</p>{% endif %}
+</section>
+{% else %}
+<div class="subpage-head">
+  <div><p class="eyebrow">PUBLISHING</p><h1>Admin workspace</h1><p class="muted">Import documents, review drafts, and publish articles.</p></div>
+  <form method="post" action="{{ url_for('sign_out') }}"><input name="csrf" type="hidden" value="{{ csrf }}"><button class="button button-outline">Sign out</button></form>
+</div>
+<div class="admin-layout">
+  <section class="panel"><h2>Import a document</h2>
+    <form method="post" action="{{ url_for('import_document') }}" enctype="multipart/form-data" class="stack">
+      <input name="csrf" type="hidden" value="{{ csrf }}">
+      <label for="document" class="upload-area">
+        <span class="doc-icon" aria-hidden="true"><i></i></span>
+        <strong>Choose a document</strong>
+        <span>PDF, DOCX, Markdown, or TXT · up to 25 MB</span>
+        <input id="document" name="document" type="file" accept=".pdf,.docx,.md,.txt" required>
+      </label>
+      <button class="button primary">Import and review <span aria-hidden="true">↗</span></button>
+    </form>
+  </section>
+  <section class="panel"><h2>Your documents</h2>
+    {% if articles %}<ul class="workspace-list">{% for item in articles %}
+      <li>
+        <a href="{{ url_for('reader' if item.sample else 'edit', article_id=item.id) }}">{{ item.title }}</a>
+        <span class="workspace-actions"><span class="tag {{ item.status }}">{{ 'Sample' if item.sample else item.status|capitalize }}</span><a class="danger-link" href="{{ url_for('delete_article', article_id=item.id) }}" aria-label="Delete {{ item.title }}">Delete</a></span>
+      </li>
+    {% endfor %}</ul>{% else %}<p class="muted">Imported documents and published articles will appear here.</p>{% endif %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}

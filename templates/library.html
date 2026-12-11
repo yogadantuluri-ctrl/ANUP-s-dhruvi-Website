@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "cards.html" import cards %}
+{% block main %}
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-copy">
+    <p class="eyebrow hero-kicker"><span></span> THE RESEARCH LIBRARY</p>
+    <h1 id="hero-title">Research,<br><em>made readable.</em></h1>
+    <p class="hero-description">Explore papers, theses, and working ideas in a format made for reading.</p>
+    <a class="button hero-button" href="#collection">Explore the library <span aria-hidden="true">↓</span></a>
+  </div>
+  <div class="hero-image"><img src="{{ url_for('static', filename='reading-room.png') }}" alt="A reading lens on the open pages of a book" fetchpriority="high"></div>
+</section>
+<section class="collection" id="collection" aria-labelledby="collection-title">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">THE COLLECTION</p>
+      <h2 id="collection-title">Browse the library</h2>
+    </div>
+    <form action="{{ url_for('library', _anchor='collection') }}" class="search" role="search">
+      <label class="sr-only" for="search">Search the library</label>
+      <input type="search" name="q" id="search" placeholder="Search title, topic, or author" value="{{ search }}">
+      {% if selected %}<input type="hidden" name="kind" value="{{ selected }}">{% endif %}
+      <button type="submit" aria-label="Search"><span class="search-icon" aria-hidden="true"></span></button>
+    </form>
+  </div>
+  <div class="filter-row">
+    <nav class="filters" aria-label="Filter by document type">
+      <a href="{{ url_for('library', q=search or None, _anchor='collection') }}" {% if not selected %}aria-current="true"{% endif %}>All documents</a>
+      {% for kind in available %}
+      <a href="{{ url_for('library', q=search or None, kind=kind, _anchor='collection') }}" {% if kind == selected %}aria-current="true"{% endif %}>{{ {'Research paper':'Research papers', 'Thesis':'Theses', 'Working paper':'Working papers', 'Review':'Reviews'}.get(kind, kind) }}</a>
+      {% endfor %}
+    </nav>
+    <p class="result-count">{{ articles|length }} {{ 'document' if articles|length == 1 else 'documents' }}</p>
+  </div>
+  {% if articles %}{{ cards(articles) }}
+  {% else %}<div class="empty"><h3>{{ 'No matching documents' if search or selected else 'The library is empty' }}</h3>
+    {% if search or selected %}<a class="subtle-link" href="{{ url_for('library', _anchor='collection') }}">Clear search and filters</a>
+    {% else %}<p>Published documents will appear here.</p>{% endif %}
+  </div>{% endif %}
+</section>
+{% endblock %}

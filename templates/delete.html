@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Delete article — Fieldnotes{% endblock %}
+{% block main %}
+<section class="auth-panel">
+  <h1>Delete article?</h1>
+  <p class="delete-title">{{ article.title }}</p>
+  <p class="muted">This permanently removes the article{% if article.source_name %} and its original file{% endif %}, including any entries in readers’ reading lists.</p>
+  <form method="post" class="actions">
+    <input name="csrf" type="hidden" value="{{ csrf }}">
+    <a class="button button-outline" href="{{ url_for('admin') if article.sample else url_for('edit', article_id=article.id) }}">Cancel</a>
+    <button class="button button-danger">Delete permanently</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ error.name }} — Fieldnotes{% endblock %}
+{% block main %}
+<section class="simple-page">
+  <p class="eyebrow">{{ error.code }}</p><h1>{{ error.name }}</h1>
+  <p class="lede">{{ message }}</p>
+  <a class="button primary" href="{{ url_for('library') }}">Return to the library</a>
+</section>
+{% endblock %}

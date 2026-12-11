@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f6f1">
+  <title>{% block title %}Fieldnotes — Research Library{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='site.js') }}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="wrap header-row">
+      <a class="brand" href="{{ url_for('library') }}"><span class="brand-mark" aria-hidden="true"><i></i></span><span>Fieldnotes<small>RESEARCH LIBRARY</small></span></a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="{{ url_for('library') }}" {% if request.endpoint in ('library','reader') %}aria-current="page"{% endif %}>Library</a>
+        <a href="{{ url_for('account') }}" {% if request.endpoint == 'account' %}aria-current="page"{% endif %}>Reading list</a>
+        <a href="{{ url_for('about') }}" {% if request.endpoint == 'about' %}aria-current="page"{% endif %}>About</a>
+      </nav>
+      <a class="button button-outline admin-link" href="{{ url_for('admin') }}"><span class="mini-lock" aria-hidden="true"></span> Admin workspace</a>
+    </div>
+  </header>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}<div class="wrap notices">{% for category, message in messages %}<p class="notice {{ category }}" role="status">{{ message }}</p>{% endfor %}</div>{% endif %}
+  {% endwith %}
+  <main id="main" class="wrap">{% block main %}{% endblock %}</main>
+  <footer class="wrap footer">
+    <a href="{{ url_for('library') }}" class="footer-brand">Fieldnotes</a>
+    <span>An independent research library</span>
+    <a href="{{ url_for('about') }}">About the library <span aria-hidden="true">↗</span></a>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{% macro cards(articles) %}
+<div class="cards">
+{% for item in articles %}
+  <article class="card">
+    <div class="card-top">
+      <span class="doc-icon {{ item.kind|lower|replace(' ', '-') }}" aria-hidden="true"><i></i></span>
+      <span class="tag">{{ item.kind }}</span>
+    </div>
+    <div class="card-text">
+      {% if item.topic %}<p class="eyebrow topic">{{ item.topic }}</p>{% endif %}
+      <h3><a href="{{ url_for('reader', article_id=item.id) }}">{{ item.title }}</a></h3>
+      {% if item.description %}<p class="card-summary">{{ item.description }}</p>{% endif %}
+    </div>
+    <div class="card-foot">
+      <span>{% if item.sample %}Sample article{% elif item.author %}{{ item.author }}{% else %}{{ item.published }}{% endif %}</span>
+      <span class="card-arrow" aria-hidden="true">↗</span>
+    </div>
+  </article>
+{% endfor %}
+</div>
+{% endmacro %}

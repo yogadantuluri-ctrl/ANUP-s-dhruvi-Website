@@ -1,9 +1,7 @@
 import hmac
-import json
 import os
 import re
 import secrets
-import sqlite3
 import sys
 import uuid
 from datetime import date
@@ -17,18 +15,23 @@ if local_packages.is_dir():
 
 import pymupdf
 from docx.opc.exceptions import PackageNotFoundError
-from flask import (Flask, abort, flash, g, redirect, render_template, request,
+from flask import (Flask, abort, flash, redirect, render_template, request,
                    send_file, session, url_for)
 from lxml.etree import XMLSyntaxError
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from werkzeug.exceptions import ServiceUnavailable
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
 from documents import MAX_TEXT, article_structure, extract
+from persistence import ARTICLE_ORDER, BOOKMARK_ORDER, USING_POSTGRES, engine, initialize, query
+from source_storage import SourceUnavailable, SupabaseSources
 
-ROOT = Path(__file__).resolve().parent
 SITE_NAME = "Dr Anup Kumar Sharma"
-DATA = Path(os.environ.get("FIELDNOTES_DATA", ROOT / "data"))
-DATA.mkdir(parents=True, exist_ok=True)
+if os.environ.get("FIELDNOTES_REQUIRE_CLOUD_STORAGE") == "1" and not USING_POSTGRES:
+    sys.exit("Set FIELDNOTES_DATABASE_URL before deploying with cloud storage.")
+source_storage = SupabaseSources() if USING_POSTGRES else None
 ADMIN_EMAIL = os.environ.get("FIELDNOTES_ADMIN_EMAIL", "").strip().casefold()
 ADMIN_PASSWORD = os.environ.get("FIELDNOTES_ADMIN_PASSWORD")
 KINDS = ("Research paper", "Thesis", "Working paper", "Review", "Other")
@@ -43,51 +46,28 @@ app.config.update(
 )
 
 
-def db():
-    if "database" not in g:
-        g.database = sqlite3.connect(DATA / "library.sqlite3", timeout=15)
-        g.database.row_factory = sqlite3.Row
-        g.database.execute("PRAGMA foreign_keys=ON")
-    return g.database
+def clean_sources():
+    for row in query("SELECT article FROM storage_cleanup LIMIT 4", many=True):
+        try:
+            source_storage.delete(row["article"])
+        except SourceUnavailable:
+            return False
+        with engine.begin() as connection:
+            connection.execute(text("DELETE FROM storage_cleanup WHERE article=:id"), {"id": row["article"]})
+    return True
 
 
-@app.teardown_appcontext
-def close_database(error):
-    connection = g.pop("database", None)
-    if connection:
-        connection.close()
-
-
-def initialize():
-    with app.app_context(), db() as connection:
-        connection.executescript("""
-            CREATE TABLE IF NOT EXISTS articles (
-                id TEXT PRIMARY KEY, title TEXT NOT NULL, author TEXT NOT NULL,
-                kind TEXT NOT NULL, topic TEXT NOT NULL, description TEXT NOT NULL,
-                body TEXT NOT NULL, source_name TEXT, source BLOB,
-                status TEXT NOT NULL CHECK (status IN ('draft','published')),
-                published TEXT, sample INTEGER NOT NULL DEFAULT 0
-            );
-            CREATE TABLE IF NOT EXISTS readers (
-                email TEXT PRIMARY KEY, password TEXT NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS bookmarks (
-                email TEXT REFERENCES readers(email), article TEXT REFERENCES articles(id),
-                PRIMARY KEY (email, article)
-            );
-            CREATE TABLE IF NOT EXISTS library_settings (
-                key TEXT PRIMARY KEY
-            );
-        """)
-        if os.environ.get("FIELDNOTES_SAMPLES", "1") == "1" and connection.execute(
-            "INSERT OR IGNORE INTO library_settings VALUES ('samples_initialized')"
-        ).rowcount:
-            for item in json.loads((ROOT / "samples.json").read_text(encoding="utf-8")):
-                connection.execute("""
-                    INSERT OR IGNORE INTO articles
-                    (id,title,author,kind,topic,description,body,status,published,sample)
-                    VALUES (:id,:title,:author,:kind,:topic,:description,:body,'published',NULL,1)
-                """, item)
+def queue_failed_upload(article_id):
+    try:
+        with engine.begin() as connection:
+            connection.execute(text("""
+                INSERT INTO storage_cleanup (article)
+                SELECT :id WHERE NOT EXISTS (SELECT 1 FROM articles WHERE id=:id)
+                ON CONFLICT DO NOTHING
+            """), {"id": article_id})
+        clean_sources()
+    except SQLAlchemyError:
+        app.logger.warning("Could not queue storage cleanup for unpublished upload %s.", article_id)
 
 
 @app.before_request
@@ -119,10 +99,10 @@ def response_headers(response):
 
 
 def article_or_404(article_id, private=False):
-    article = db().execute("""
+    article = query("""
         SELECT id,title,author,kind,topic,description,body,status,published,sample,source_name
-        FROM articles WHERE id=?
-    """, (article_id,)).fetchone()
+        FROM articles WHERE id=:id
+    """, {"id": article_id})
     if not article or (article["status"] != "published" and not private):
         abort(404)
     return article
@@ -134,10 +114,11 @@ def library():
     selected = request.args.get("kind", "")
     if selected not in KINDS:
         selected = ""
-    articles = db().execute("""
+    articles = query(f"""
         SELECT id,title,author,kind,topic,description,published,sample
-        FROM articles WHERE status='published' ORDER BY sample, published DESC, rowid DESC
-    """).fetchall()
+        FROM articles WHERE status='published'
+        ORDER BY sample, published DESC NULLS LAST, {ARTICLE_ORDER} DESC
+    """, many=True)
     filtered = [
         item for item in articles
         if (not selected or item["kind"] == selected)
@@ -160,9 +141,9 @@ def reader(article_id):
     article = article_or_404(article_id, session.get("admin", False))
     blocks, headings = article_structure(article["body"])
     email = session.get("reader")
-    saved = email and db().execute(
-        "SELECT 1 FROM bookmarks WHERE email=? AND article=?", (email, article_id)
-    ).fetchone()
+    saved = email and query(
+        "SELECT 1 FROM bookmarks WHERE email=:email AND article=:id", {"email": email, "id": article_id}
+    )
     return render_template("article.html", article=article, blocks=blocks, headings=headings,
                            saved=saved, minutes=max(1, round(len(article["body"].split()) / 225)))
 
@@ -172,11 +153,19 @@ def download(article_id):
     article = article_or_404(article_id, session.get("admin", False))
     if not article["source_name"]:
         abort(404)
-    source = db().execute("SELECT source FROM articles WHERE id=?", (article_id,)).fetchone()
-    if not source:
-        abort(404)
-    return send_file(BytesIO(source["source"]), as_attachment=True, download_name=article["source_name"],
-                     mimetype="application/octet-stream")
+    if source_storage:
+        blob = source_storage.download(article_id)
+    else:
+        source = query("SELECT source FROM articles WHERE id=:id", {"id": article_id})
+        if not source or source["source"] is None:
+            abort(404)
+        blob = source["source"]
+    response = send_file(BytesIO(blob), as_attachment=True, download_name=article["source_name"],
+                         mimetype="application/octet-stream")
+    if article["status"] == "draft":
+        response.cache_control.private = True
+        response.cache_control.no_store = True
+    return response
 
 
 @app.route("/account", methods=["GET", "POST"])
@@ -191,28 +180,28 @@ def account():
             if len(password) < 10:
                 flash("Use at least 10 characters for your password.", "error")
             else:
-                try:
-                    with db() as connection:
-                        connection.execute("INSERT INTO readers VALUES (?,?)",
-                                           (email, generate_password_hash(password)))
+                with engine.begin() as connection:
+                    registered = connection.execute(text("""
+                        INSERT INTO readers VALUES (:email,:password) ON CONFLICT (email) DO NOTHING
+                    """), {"email": email, "password": generate_password_hash(password)}).rowcount
+                if registered:
                     session.clear()
                     session["reader"] = email
                     return redirect(url_for("reader", article_id=article_id) if article_id else url_for("account"))
-                except sqlite3.IntegrityError:
-                    flash("This email already has an account. Sign in to continue.", "error")
+                flash("This email already has an account. Sign in to continue.", "error")
         else:
-            record = db().execute("SELECT password FROM readers WHERE email=?", (email,)).fetchone()
+            record = query("SELECT password FROM readers WHERE email=:email", {"email": email})
             if record and check_password_hash(record["password"], password):
                 session.clear()
                 session["reader"] = email
                 return redirect(url_for("reader", article_id=article_id) if article_id else url_for("account"))
             flash("The email or password is incorrect.", "error")
     email = session.get("reader")
-    articles = db().execute("""
+    articles = query(f"""
         SELECT id,title,author,kind,topic,description,published,sample
         FROM articles JOIN bookmarks ON id=article
-        WHERE email=? AND status='published' ORDER BY bookmarks.rowid DESC
-    """, (email,)).fetchall() if email else []
+        WHERE email=:email AND status='published' ORDER BY {BOOKMARK_ORDER} DESC
+    """, {"email": email}, many=True) if email else []
     return render_template("account.html", articles=articles, return_article=article_id)
 
 
@@ -222,14 +211,16 @@ def bookmark(article_id):
     email = session.get("reader")
     if not email:
         return redirect(url_for("account", article=article_id))
-    with db() as connection:
+    params = {"email": email, "id": article_id}
+    with engine.begin() as connection:
         if request.form.get("action") == "remove":
-            connection.execute("DELETE FROM bookmarks WHERE email=? AND article=?", (email, article_id))
+            connection.execute(text("DELETE FROM bookmarks WHERE email=:email AND article=:id"), params)
         else:
-            connection.execute("""
-                INSERT OR IGNORE INTO bookmarks (email, article)
-                SELECT ?, id FROM articles WHERE id=? AND status='published'
-            """, (email, article_id))
+            connection.execute(text("""
+                INSERT INTO bookmarks (email, article)
+                SELECT :email, id FROM articles WHERE id=:id AND status='published'
+                ON CONFLICT (email, article) DO NOTHING
+            """), params)
     return redirect(url_for("reader", article_id=article_id))
 
 
@@ -254,9 +245,11 @@ def admin():
                 return redirect(url_for("admin"))
             flash("The admin email or password is incorrect.", "error")
         return render_template("admin.html", configured=bool(ADMIN_EMAIL and ADMIN_PASSWORD))
-    articles = db().execute("""
-        SELECT id,title,status,sample FROM articles ORDER BY sample, rowid DESC
-    """).fetchall()
+    if source_storage:
+        clean_sources()
+    articles = query(f"""
+        SELECT id,title,status,sample FROM articles ORDER BY sample, {ARTICLE_ORDER} DESC
+    """, many=True)
     return render_template("admin.html", articles=articles)
 
 
@@ -282,12 +275,21 @@ def import_document():
         flash(str(error), "error")
         return redirect(url_for("admin"))
     article_id = uuid.uuid4().hex
-    with db() as connection:
-        connection.execute("""
-            INSERT INTO articles
-            (id,title,author,kind,topic,description,body,source_name,source,status)
-            VALUES (?,?,?,'Research paper','','',?,?,?,'draft')
-        """, (article_id, title[:240], author[:160], body, name, blob))
+    try:
+        with engine.begin() as connection:
+            connection.execute(text("""
+                INSERT INTO articles
+                (id,title,author,kind,topic,description,body,source_name,source,status)
+                VALUES (:id,:title,:author,'Research paper','','',:body,:name,:source,'draft')
+            """), {"id": article_id, "title": title[:240], "author": author[:160],
+                   "body": body, "name": name, "source": None if source_storage else blob})
+            if source_storage:
+                source_storage.upload(article_id, blob)
+    except (SourceUnavailable, SQLAlchemyError):
+        if source_storage:
+            queue_failed_upload(article_id)
+        flash("The draft could not be saved. Please try the upload again.", "error")
+        return redirect(url_for("admin"))
     return redirect(url_for("edit", article_id=article_id))
 
 
@@ -313,11 +315,13 @@ def edit(article_id):
             flash("Check the title, document type, text, and field lengths.", "error")
             return render_template("edit.html", article=dict(article) | form), 400
         published = (article["published"] or date.today().isoformat()) if status == "published" else None
-        with db() as connection:
-            connection.execute("""
+        with engine.begin() as connection:
+            updated = connection.execute(text("""
                 UPDATE articles SET title=:title,author=:author,kind=:kind,topic=:topic,
                 description=:description,body=:body,status=:status,published=:published WHERE id=:id
-            """, form | {"id": article_id, "status": status, "published": published})
+            """), form | {"id": article_id, "status": status, "published": published})
+        if not updated.rowcount:
+            abort(404)
         flash({"publish": "Article published to the library.", "unpublish": "Article returned to drafts."}
               .get(action, "Changes saved."), "success")
         target = "reader" if action in ("publish", "preview") else "edit"
@@ -331,12 +335,19 @@ def delete_article(article_id):
         abort(403)
     if request.method == "GET":
         return render_template("delete.html", article=article_or_404(article_id, private=True))
-    with db() as connection:
-        connection.execute("DELETE FROM bookmarks WHERE article=?", (article_id,))
-        deleted = connection.execute("DELETE FROM articles WHERE id=?", (article_id,))
-    if not deleted.rowcount:
-        abort(404)
-    flash("Article deleted.", "success")
+    with engine.begin() as connection:
+        params = {"id": article_id}
+        connection.execute(text("DELETE FROM bookmarks WHERE article=:id"), params)
+        deleted = connection.execute(text("DELETE FROM articles WHERE id=:id RETURNING source_name"),
+                                     params).mappings().first()
+        if not deleted:
+            abort(404)
+        if source_storage and deleted["source_name"]:
+            connection.execute(text("INSERT INTO storage_cleanup VALUES (:id) ON CONFLICT DO NOTHING"), params)
+    if source_storage and not clean_sources():
+        flash("Article deleted. The original file will be removed when storage is available.", "success")
+    else:
+        flash("Article deleted.", "success")
     return redirect(url_for("admin"))
 
 
@@ -344,9 +355,17 @@ def delete_article(article_id):
 @app.errorhandler(403)
 @app.errorhandler(404)
 @app.errorhandler(413)
+@app.errorhandler(503)
 def handle_error(error):
     message = "Choose a document that is 25 MB or smaller." if error.code == 413 else error.description
     return render_template("error.html", error=error, message=message), error.code
+
+
+@app.errorhandler(SQLAlchemyError)
+@app.errorhandler(SourceUnavailable)
+def handle_storage_error(error):
+    app.logger.warning("Persistent storage request failed (%s).", type(error).__name__)
+    return handle_error(ServiceUnavailable("The library's storage is temporarily unavailable. Please try again."))
 
 
 initialize()
@@ -364,6 +383,8 @@ if __name__ == "__main__":
         ADMIN_PASSWORD = secrets.token_urlsafe(18)
         print(f"Local admin email: {ADMIN_EMAIL}", flush=True)
         print(f"Temporary admin password: {ADMIN_PASSWORD}", flush=True)
+    if source_storage:
+        source_storage.check()
     port = int(os.environ.get("FIELDNOTES_PORT") or os.environ.get("PORT") or 8000)
     print(f"{SITE_NAME} is running at http://127.0.0.1:{port}", flush=True)
     serve(app, host=host, port=port, max_request_body_size=26 * 1024 * 1024)

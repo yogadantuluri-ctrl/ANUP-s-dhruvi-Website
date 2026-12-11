@@ -1,6 +1,6 @@
 # Dr Anup Kumar Sharma
 
-This research library that turns research papers, theses, and working documents into readable web articles. It uses Python, Flask, Waitress, and SQLite, with HTML, CSS, and a small amount of JavaScript for the reader interface.
+This research library turns research papers, theses, and working documents into readable web articles. It uses Python, Flask, Waitress, and SQLite, with HTML, CSS, and a small amount of JavaScript for the reader interface.
 
 ## Run locally
 
@@ -28,29 +28,37 @@ The web article preserves text, lists, and PDF tables with recognizable grid lin
 
 Everyone can open published articles. A reader account stores a private reading list. The SQLite database in `data/library.sqlite3` stores drafts, published articles, original documents, and reader accounts. Set `FIELDNOTES_DATA` to use a different storage directory. The default library contains three labeled sample articles. Set `FIELDNOTES_SAMPLES=0` before the first run with a new database to start with an empty collection.
 
-## Deploy on Render
+## Deploy for free on Render and Supabase
 
-Store the source in a private GitHub repository. Keep `data/` and credentials out of Git so local documents, drafts, and reader accounts stay private.
+### Set up Supabase
 
-1. Create a paid Python Web Service on Render and connect it to your repository. Set the build command to `pip install -r requirements.txt` and the start command to `python app.py`. [Render Flask deployment guide](https://render.com/docs/deploy-flask)
-2. Attach a persistent disk mounted at `/var/data`. Render keeps files stored there across deploys and restarts. [Render persistent disk documentation](https://render.com/docs/disks)
-3. Set these environment variables in the Render dashboard.
+1. Create a **Free** project on [Supabase](https://supabase.com/dashboard). Save the database password in your password manager. Under **Connect**, copy the **Session pooler** Postgres connection string (port 5432). Replace the password placeholder with your database password, URL-encoding it if it contains reserved characters. [Supabase database connections](https://supabase.com/docs/guides/database/connecting-to-postgres)
+2. In **Storage**, create a private bucket named `research-documents`. Keep public access off. If you set a bucket upload limit, allow at least 25 MB. [Supabase Storage quickstart](https://supabase.com/docs/guides/storage/quickstart)
+3. Under **Settings > API Keys**, create or copy a Supabase **secret key** (prefix `sb_secret_`). Keep both the secret key and the database connection string in Render's environment variables. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
+
+### Configure Render
+
+Use a **Free** Python Web Service with the GitHub repository and the `main` branch. Leave the disk section empty. Set the build command to `pip install -r requirements.txt`, the start command to `python app.py`, and the health check path to `/`. Configure these environment variables in the Render dashboard.
 
 | Variable | Value |
 | --- | --- |
 | `FIELDNOTES_HOST` | `0.0.0.0` |
-| `FIELDNOTES_DATA` | `/var/data` |
 | `FIELDNOTES_HTTPS` | `1` |
+| `FIELDNOTES_REQUIRE_CLOUD_STORAGE` | `1` |
+| `FIELDNOTES_DATABASE_URL` | Supabase Session pooler connection string with database password |
+| `FIELDNOTES_SUPABASE_URL` | Supabase project URL, such as `https://your-project.supabase.co` |
+| `FIELDNOTES_SUPABASE_KEY` | Supabase server-side secret key |
+| `FIELDNOTES_STORAGE_BUCKET` | `research-documents` (the default) |
 | `FIELDNOTES_ADMIN_EMAIL` | Your admin email address |
 | `FIELDNOTES_ADMIN_PASSWORD` | A strong password you choose |
-| `FIELDNOTES_SECRET` | A separate stable random value. Generate one with `python -c "import secrets; print(secrets.token_hex(32))"`. |
+| `FIELDNOTES_SECRET` | A separate stable random value. Use Render's **Generate** button. |
 | `FIELDNOTES_SAMPLES` | `0` to start with an empty library |
 
-The app uses Render’s `PORT` automatically. After deployment, open `/admin` on the service’s HTTPS URL. The hosted database starts separately from the local one. To carry over existing articles and accounts, transfer a SQLite backup to the persistent disk privately.
+The app uses Render's `PORT` automatically. On the first start it creates its tables in a private Postgres schema. Open `/admin` on your Render HTTPS URL to sign in and upload. Render Free can sleep after idle periods, and Supabase Free can pause inactive projects. [Render free hosting](https://render.com/docs/free) · [Supabase free limits](https://supabase.com/pricing)
 
-### Vercel
+### Paid Render with SQLite
 
-Vercel supports Flask, but a Vercel setup for this library requires a hosted database and object storage for documents. Upload large PDFs directly to object storage so they bypass the function request limit. The current version stores its data in a local SQLite file. [Flask on Vercel](https://vercel.com/docs/frameworks/backend/flask) · [Vercel Function upload limits](https://vercel.com/docs/errors/function_payload_too_large)
+To use a persistent disk with the local SQLite backend, choose a paid Render instance, mount a disk at `/var/data`, and set `FIELDNOTES_DATA=/var/data`. Leave the Supabase database and storage variables unset. [Render persistent disks](https://render.com/docs/disks)
 
 ## Library artwork
 

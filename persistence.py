@@ -13,6 +13,11 @@ USING_POSTGRES = bool(DATABASE_URL)
 
 if USING_POSTGRES:
     url = make_url(DATABASE_URL).set(drivername="postgresql+psycopg")
+    password = os.environ.get("FIELDNOTES_DATABASE_PASSWORD")
+    if password:
+        url = url.set(password=password)
+    if not url.password or url.password == "[YOUR-PASSWORD]":
+        raise SystemExit("Set FIELDNOTES_DATABASE_PASSWORD to the Supabase database password.")
     engine = create_engine(
         url, pool_size=2, max_overflow=2, pool_pre_ping=True,
         connect_args={"sslmode": "require", "connect_timeout": 10},

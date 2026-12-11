@@ -32,7 +32,7 @@ Everyone can open published articles. A reader account stores a private reading 
 
 ### Set up Supabase
 
-1. Create a **Free** project on [Supabase](https://supabase.com/dashboard). Save the database password in your password manager. Under **Connect**, copy the **Session pooler** Postgres connection string (port 5432). Replace the password placeholder with your database password, URL-encoding it if it contains reserved characters. [Supabase database connections](https://supabase.com/docs/guides/database/connecting-to-postgres)
+1. Create a **Free** project on [Supabase](https://supabase.com/dashboard). Save the database password in your password manager. Under **Connect**, copy the **Session pooler** Postgres connection string (port 5432). Leave the password placeholder in that URL and provide the actual password separately in Render. [Supabase database connections](https://supabase.com/docs/guides/database/connecting-to-postgres)
 2. In **Storage**, create a private bucket named `research-documents`. Keep public access off. If you set a bucket upload limit, allow at least 25 MB. [Supabase Storage quickstart](https://supabase.com/docs/guides/storage/quickstart)
 3. Under **Settings > API Keys**, create or copy a Supabase **secret key** (prefix `sb_secret_`). Keep both the secret key and the database connection string in Render's environment variables. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
 
@@ -45,7 +45,8 @@ Use a **Free** Python Web Service with the GitHub repository and the `main` bran
 | `FIELDNOTES_HOST` | `0.0.0.0` |
 | `FIELDNOTES_HTTPS` | `1` |
 | `FIELDNOTES_REQUIRE_CLOUD_STORAGE` | `1` |
-| `FIELDNOTES_DATABASE_URL` | Supabase Session pooler connection string with database password |
+| `FIELDNOTES_DATABASE_URL` | Supabase Session pooler connection string with its password placeholder |
+| `FIELDNOTES_DATABASE_PASSWORD` | Supabase database password, exactly as saved |
 | `FIELDNOTES_SUPABASE_URL` | Supabase project URL, such as `https://your-project.supabase.co` |
 | `FIELDNOTES_SUPABASE_KEY` | Supabase server-side secret key |
 | `FIELDNOTES_STORAGE_BUCKET` | `research-documents` (the default) |
